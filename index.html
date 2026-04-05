@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아지트 컴퍼니 - 통합 시스템</title>
+    <style>
+        :root { --dark-blue: #1a2a6c; --silver: #bdc3c7; --deep-navy: #0f172a; --white: #ffffff; --gold: #f1c40f; }
+        body { font-family: 'Pretendard', sans-serif; background: linear-gradient(135deg, var(--dark-blue), var(--deep-navy)); color: var(--white); margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+        .container { width: 95%; max-width: 400px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); padding: 25px 20px; border-radius: 25px; border: 1px solid rgba(189, 195, 197, 0.2); box-shadow: 0 20px 50px rgba(0,0,0,0.3); text-align: center; display: none; }
+        .active { display: block !important; }
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid rgba(189, 195, 197, 0.3); background: rgba(255, 255, 255, 0.1); color: white; box-sizing: border-box; }
+        .btn-main { width: 100%; padding: 15px; border-radius: 10px; border: none; background: var(--silver); color: var(--dark-blue); font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .profile-card { background: rgba(255,255,255,0.08); border-radius: 15px; padding: 20px; margin-bottom: 15px; border-left: 5px solid var(--silver); text-align: left; }
+        .point-box { font-size: 2rem; font-weight: 800; color: var(--gold); margin: 5px 0; }
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-sub { background: rgba(189, 195, 197, 0.15); border: 1px solid var(--silver); color: var(--white); padding: 12px; border-radius: 10px; font-size: 0.8rem; cursor: pointer; }
+        .ranking-box { margin-top: 20px; background: rgba(0,0,0,0.2); border-radius: 15px; padding: 15px; text-align: left; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.1); }
+        .shop-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:1000; flex-direction:column; padding:20px; box-sizing:border-box; overflow-y:auto; }
+        .shop-item { background: rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 15px; margin-bottom: 10px; border-left: 3px solid var(--gold); }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="container active">
+        <h2>AZIT COMPANY</h2>
+        <div id="login-form">
+            <input type="text" id="login-name" placeholder="이름">
+            <input type="password" id="login-pw" placeholder="비밀번호">
+            <button class="btn-main" onclick="handleLogin()">아지트 접속</button>
+            <p style="font-size:0.8rem; color:var(--silver); margin-top:15px;">신입이신가요? <span onclick="toggleSignup(true)" style="color:var(--gold); cursor:pointer; text-decoration:underline;">입사 지원하기</span></p>
+        </div>
+        <div id="signup-form" style="display:none;">
+            <p style="color:var(--gold);">📄 신입 사원 지원서</p>
+            <input type="text" id="signup-name" placeholder="성함">
+            <input type="password" id="signup-pw" placeholder="비밀번호">
+            <div style="display:flex; gap:5px;"><select id="signup-gender" style="width:40%;"><option value="남">남</option><option value="여">여</option></select><input type="number" id="signup-age" placeholder="나이" style="width:60%;"></div>
+            <input type="text" id="signup-phone" placeholder="전화번호">
+            <input type="text" id="signup-like" placeholder="관심분야">
+            <textarea id="signup-memo" placeholder="입사 각오" rows="2"></textarea>
+            <button class="btn-main" style="background:var(--gold); color:black;" onclick="handleSignup()">입사 지원하기</button>
+            <p onclick="toggleSignup(false)" style="cursor:pointer; font-size:0.8rem; margin-top:10px;">돌아가기</p>
+        </div>
+    </div>
+
+    <div id="main-page" class="container">
+        <div class="profile-card">
+            <p style="margin: 0;"><span id="display-name">사용자</span>님!</p>
+            <div id="display-point" class="point-box">0 P</div>
+            <p id="display-goal" style="font-size: 0.8rem; color: var(--silver); margin: 0;">등급: </p>
+        </div>
+        <div class="menu-grid">
+            <div class="btn-sub" onclick="handleCheckIn()">📅 출석체크</div>
+            <div class="btn-sub" onclick="handleGamble()">🎲 포인트뽑기</div>
+            <div id="adminBtn" class="btn-sub" style="display:none; background:#c0392b;" onclick="openAdmin()">👑 관리자모드</div>
+            <div class="btn-sub" onclick="openShop()">🎁 상점</div>
+        </div>
+        <div class="ranking-box">
+            <p style="color:var(--gold); font-weight:bold; margin:0 0 10px 0;">🏆 부자 순위 TOP 5</p>
+            <div id="rank-display">불러오는 중...</div>
+        </div>
+        <span style="display:block; margin-top:15px; font-size:0.7rem; cursor:pointer;" onclick="location.reload()">로그아웃</span>
+    </div>
+
+    <div id="shopModal" class="shop-modal">
+        <h2 style="color:var(--gold);">아지트 백화점</h2>
+        <div id="rank-list"></div><hr style="opacity:0.2;"><div id="item-list"></div>
+        <button onclick="document.getElementById('shopModal').style.display='none'" class="btn-main">나가기</button>
+    </div>
+
+    <div id="adminModal" class="shop-modal" style="background:rgba(0,0,0,0.98);">
+        <h2 style="color:#e74c3c;">사장님 결재 센터</h2>
+        <div id="admin-list"></div>
+        <button onclick="document.getElementById('adminModal').style.display='none'" class="btn-main">닫기</button>
+    </div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxq3I-aCqDm2rYWnLhBW0_zV1U0D4OVh51o8LTnou8FU69MJBLo_YLx5NBlywsTTSQoA/exec";
+
+    const rankSteps = [
+        { current: "인턴", next: "신입 사원", price: 11, desc: "정규직의 세계로!" },
+        { current: "신입 사원", next: "주임", price: 31, desc: "업무 숙련도 상승" },
+        { current: "주임", next: "대리", price: 81, desc: "실무의 핵심 인재" },
+        { current: "대리", next: "과장", price: 151, desc: "아지트의 기둥" },
+        { current: "과장", next: "차장", price: 301, desc: "노련한 관리자" },
+        { current: "차장", next: "부장", price: 551, desc: "부서의 수장" },
+        { current: "부장", next: "이사", price: 990, desc: "임원진 합류" },
+        { current: "이사", next: "부사장", price: 1891, desc: "아지트 2인자" },
+        { current: "부사장", next: "회장", price: 99999, desc: "전설의 회장님" }
+    ];
+
+    const items = [
+        { name: "칼퇴권", desc: "냥냥이 그림 면제권", price: 450 },
+        { name: "제작권", desc: "HTML 코딩 서비스", price: 5000 },
+        { name: "사장과 놀기", desc: "사장님이 맛있는 거 쏨", price: 1500 },
+        { name: "부장권", desc: "오늘은 내가 부장", price: 1700 },
+        { name: "소원권", desc: "But 조건부 소원이다", price: 700 },
+        { name: "제미나이", desc: "오늘은 젬민이 내 거", price: 1400 },
+        { name: "HTML5", desc: "왭사이트 재작해줌", price: 7500 }
+    ];
+
+    function showPage(p) { document.querySelectorAll('.container').forEach(c => c.classList.remove('active')); document.getElementById(p).classList.add('active'); }
+    function toggleSignup(s) { document.getElementById('login-form').style.display = s ? 'none' : 'block'; document.getElementById('signup-form').style.display = s ? 'block' : 'none'; }
+
+    async function handleLogin() {
+        const n = document.getElementById('login-name').value;
+        const p = document.getElementById('login-pw').value;
+        const res = await fetch(`${SCRIPT_URL}?action=login&name=${encodeURIComponent(n)}&pw=${encodeURIComponent(p)}`);
+        const u = await res.json();
+        if(u.error) return alert(u.error);
+        if(u.name === "정승현") document.getElementById('adminBtn').style.display = "block";
+        document.getElementById('display-name').innerText = u.name;
+        document.getElementById('display-point').innerText = (u.point || 0) + " P";
+        document.getElementById('display-goal').innerText = "등급: " + (u.grade || "인턴");
+        showPage('main-page'); updateRanking();
+    }
+
+    async function updateRanking() {
+        const res = await fetch(`${SCRIPT_URL}?action=getRanking`);
+        const top = await res.json();
+        document.getElementById('rank-display').innerHTML = top.map((u, i) => `<div>${i+1}. ${u.name} (${u.grade}) - ${u.point.toLocaleString()}P</div>`).join('') || "순위 없음";
+    }
+
+    async function handleSignup() {
+        const p = { action: 'signup', name: document.getElementById('signup-name').value, pw: document.getElementById('signup-pw').value, gender: document.getElementById('signup-gender').value, age: document.getElementById('signup-age').value, phone: document.getElementById('signup-phone').value, like: document.getElementById('signup-like').value, memo: document.getElementById('signup-memo').value };
+        await fetch(`${SCRIPT_URL}?` + new URLSearchParams(p).toString());
+        alert("지원 완료!"); toggleSignup(false);
+    }
+
+    async function handleCheckIn() {
+        const n = document.getElementById('display-name').innerText;
+        const res = await fetch(`${SCRIPT_URL}?action=checkIn&name=${encodeURIComponent(n)}`);
+        const r = await res.json();
+        if(r.error) alert(r.error); else { alert("출석 +500P!"); document.getElementById('display-point').innerText = r.point + " P"; updateRanking(); }
+    }
+
+    async function handleGamble() {
+        const n = document.getElementById('display-name').innerText;
+        const res = await fetch(`${SCRIPT_URL}?action=gamble&name=${encodeURIComponent(n)}`);
+        const r = await res.json();
+        if(r.error) alert(r.error); else { alert(r.win ? "🎊 잭팟 5000P!" : "꽝..."); document.getElementById('display-point').innerText = r.point + " P"; updateRanking(); }
+    }
+
+    function openShop() {
+        document.getElementById('shopModal').style.display = 'flex';
+        const cr = document.getElementById('display-goal').innerText.replace("등급: ", "");
+        const ns = rankSteps.find(s => s.current === cr);
+        document.getElementById('rank-list').innerHTML = ns ? `<div class="shop-item"><h3>🎖️ 승진: ${ns.next}</h3><p>${ns.desc} (${ns.price}P)</p><button class="btn-main" onclick="buyItem('${ns.next}', ${ns.price}, true)">승진하기</button></div>` : "<h3>최고 등급!</h3>";
+        document.getElementById('item-list').innerHTML = items.map(i => `<div class="shop-item"><strong>${i.name}</strong> - ${i.price}P<br><button class="btn-main" style="padding:5px; margin-top:5px;" onclick="buyItem('${i.name}', ${i.price}, false)">구매</button></div>`).join('');
+    }
+
+    async function buyItem(t, p, ir) {
+        const n = document.getElementById('display-name').innerText;
+        const res = await fetch(`${SCRIPT_URL}?action=buyItem&name=${encodeURIComponent(n)}&target=${encodeURIComponent(t)}&price=${p}&isRankUp=${ir}`);
+        const r = await res.json();
+        if(r.error) alert(r.error); else { alert("구매 완료!"); document.getElementById('display-point').innerText = r.point + " P"; if(ir) document.getElementById('display-goal').innerText = "등급: " + r.rank; openShop(); updateRanking(); }
+    }
+
+    async function openAdmin() {
+        document.getElementById('adminModal').style.display = 'flex';
+        const res = await fetch(`${SCRIPT_URL}?action=adminList`);
+        const list = await res.json();
+        document.getElementById('admin-list').innerHTML = list.map(u => `<div class="shop-item"><strong>${u.name}</strong> [${u.status}] <button onclick="approveUser('${u.name}')">승인</button></div>`).join('');
+    }
+
+    async function approveUser(n) { await fetch(`${SCRIPT_URL}?action=approve&name=${encodeURIComponent(n)}`); alert("완료!"); openAdmin(); }
+</script>
+</body>
+</html>
